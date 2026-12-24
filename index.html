@@ -720,8 +720,8 @@
                     `City / Venue: ${document.getElementById('org-city').value.trim()}`,
                     `Event Date: ${document.getElementById('org-date').value}`,
                     `Budget Range: ${document.getElementById('org-budget').value}`,
-                    `Brief Notes: ${document.getElementById('org-notes').value.trim() || 'Not specified'}`
-                ].join('\n');
+                    `Brief Notes: ${document.getElementById('org-notes').value.trim()}`
+                ].filter(line => !line.endswith(': ')).join('\n');
 
                 briefPreview.textContent = summary;
                 sendToWhatsApp(summary);
@@ -783,14 +783,25 @@
 <script>
 (function(){
   var f=document.getElementById('form-book'); if(!f) return;
-  var box=function(id){return document.querySelector('label[for="'+id+'"]').parentElement};
-  var d=document.createElement('details'), sum=document.createElement('summary');
-  sum.textContent='+ Add event details (optional)'; sum.style.cssText='cursor:pointer;font-size:13px;color:#968C80';
-  d.appendChild(sum);
-  var notes=box('org-notes'); notes.parentNode.insertBefore(d,notes);
-  ['org-event-type','org-discipline','org-budget','org-notes'].forEach(function(id){
-    document.getElementById(id).required=false; var b=box(id); b.style.marginTop='20px'; d.appendChild(b);
+  ['org-event-type','org-discipline','org-budget'].forEach(function(id){
+    var sel=document.getElementById(id), blank=new Option('','');
+    blank.defaultSelected=true; sel.insertBefore(blank,sel.firstChild); sel.value=''; sel.style.display='none';
+    var row=document.createElement('div'); row.style.cssText='display:flex;flex-wrap:wrap;gap:8px';
+    var chips=Array.prototype.slice.call(sel.options,1).map(function(o){
+      var c=document.createElement('button'); c.type='button'; c.textContent=o.text;
+      c.style.cssText='padding:10px 16px;border-radius:999px;border:1px solid rgba(243,235,221,.18);font-size:13px;transition:.2s';
+      c.onclick=function(){sel.value=sel.value===o.value?'':o.value; paint()};
+      row.appendChild(c); return {el:c,v:o.value};
+    });
+    function paint(){chips.forEach(function(x){var on=sel.value===x.v;
+      x.el.setAttribute('aria-pressed',on); x.el.style.background=on?'#F3EBDD':'transparent'; x.el.style.color=on?'#0B0A0A':'#F3EBDD';});}
+    sel.parentElement.appendChild(row); paint();
+    document.addEventListener('click',function(){setTimeout(paint,0)});
   });
+  ['org-event-type','org-discipline','org-budget','org-notes'].forEach(function(id){
+    var l=document.querySelector('label[for="'+id+'"]'); l.insertAdjacentHTML('beforeend',' <span style="opacity:.6">(optional)</span>');
+  });
+  document.querySelectorAll('#form-book .sm\\:grid-cols-2').forEach(function(g){ if(g.querySelector('select')) g.classList.remove('sm:grid-cols-2'); });
   var bar=document.getElementById('quickbook');
   if('IntersectionObserver' in window) new IntersectionObserver(function(e){bar.style.display=e[0].isIntersecting?'none':''}).observe(document.getElementById('book'));
 })();
